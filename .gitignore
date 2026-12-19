@@ -1,0 +1,14 @@
+data/
+models/
+.env
+.venv/
+node_modules/
+__pycache__/
+reports/
+*.pyc
+.venv*/
+
+*.sqlite3*
+
+.github/modernize/.runtime/
+selfcheck/

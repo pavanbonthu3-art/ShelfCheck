@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShelfCheck • Morning rounds</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#153b34;font:15px system-ui,sans-serif}
+header{background:#123c33;color:white;padding:18px 5%;display:flex;align-items:center;gap:12px}
+header strong{font-size:22px;letter-spacing:-1px}header span{margin-left:auto;color:#c6ddd3;font-size:13px}
+main{max-width:1400px;width:91%;margin:auto;padding-bottom:32px}
+nav, .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}nav{margin:24px 0}
+h1{margin:0 auto 0 0;font-size:clamp(24px,3vw,36px);letter-spacing:-1.3px}
+h2{font-size:24px;line-height:1.2;margin:14px 0}small,label{font-size:12px;color:#537268;font-weight:600}
+select,button{font:inherit;cursor:pointer;color:inherit;background:white;border:1px solid #d4ded5;border-radius:9px;padding:11px}
+select{display:block;margin-top:4px;font-size:14px;max-width:100%}
+section{display:grid;grid-template-columns:39% 1fr;gap:20px;align-items:start}
+article,aside{background:white;border:1px solid #dae2da;border-radius:17px;overflow:hidden}
+aside>div:first-child{padding:18px 20px;justify-content:space-between;border-bottom:1px solid #ddd}
+#queue{max-height:65vh;overflow:auto}
+#queue button{display:grid;grid-template-columns:30px 1fr 52px;gap:8px;width:100%;text-align:left;padding:15px;border:none;border-bottom:1px solid #edf0ec;border-radius:0;align-items:center;font-weight:600;font-size:14px}
+#queue small{display:block;margin-top:4px;font-weight:400}
+#queue button[aria-pressed=true]{background:#e1f3ea;box-shadow:inset 4px 0 #087659}
+#queue button:hover{background:#eef6ed}b{color:#007356}
+article{padding:24px}.pill{background:#fff1d9;color:#844c00;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:650}
+p{line-height:1.55;margin:10px 0 16px}svg{width:100%;display:block}hr{border:0;border-top:1px solid #e2e8e2;margin:20px 0}
+#action{background:#f3f6f1;border-radius:12px;padding:14px;line-height:1.5}
+footer{font-size:13px;color:#587269;margin-top:18px}#status{margin-left:auto}
+@media(max-width:850px){section{grid-template-columns:1fr}#queue{max-height:220px}article{padding:15px}header span{font-size:10px}nav label{max-width:100%}}
+body{background:#f1f5f4;font-size:14px;color:#152f32}
+header{padding:14px 4%;background:#092f30}header span{letter-spacing:1px;font-size:11px}
+main{width:92%;max-width:1500px}nav{margin:20px 0}h1{font-size:30px}
+button:hover{background:#edf5f2}button:focus-visible{outline:3px solid #c48212;outline-offset:-3px}
+#save{padding:7px 12px;border-radius:30px;background:#174343;color:#a7edd0;font-weight:500}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+#stats>div,aside,article{border:1px solid #dae4e2;background:white;box-shadow:0 4px 14px #12353005;border-radius:14px}
+#stats>div{padding:15px 19px;position:relative}
+#stats>div:first-child{background:#0c4341;color:white;border-color:#0c4341}
+#stats>div:first-child small{color:#c3e5da}
+#stats strong{display:block;font-size:26px;letter-spacing:-1px;margin:2px 0}
+#stats small{font-weight:500}#stats i{position:absolute;right:17px;top:15px;color:#63817a;font-style:normal;font-size:18px}
+#stats>div:first-child i{color:#93eac9}
+#queue{max-height:600px}#queue button{font-size:13px;padding:13px 16px}
+#queue button[aria-pressed=true]{background:#e4f5ee}
+#queue b{text-align:right}
+#queue button span:first-child{color:#6b817e;font-variant-numeric:tabular-nums}
+#queue button span.done{color:#007356;font-weight:bold}
+article{padding:21px 24px}h2{margin:12px 0 6px}hr{margin:14px 0}p{margin:6px 0 13px}
+#chart{max-height:247px}#action{padding:11px 14px;background:#eff6f5}
+#evidence{display:flex;gap:8px;flex-wrap:wrap}#evidence span{border:1px solid #dce6e3;border-radius:7px;padding:7px 10px;font-size:12px}
+#next{background:#106054;color:#fff;border:0;font-weight:600}#next:disabled{opacity:.45}
+#status{margin:0}#message{color:#a23809}dialog{width:min(850px,95%);border:0;border-radius:18px;color:inherit;padding:24px}dialog::backdrop{background:#09363788}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 6px;border-bottom:1px solid #dde7e4;text-align:right}
+th:first-child,td:first-child{text-align:left}td button{padding:5px 9px;color:#086351}
+#paper{display:none}#tools{display:flex;gap:6px;align-self:end}
+#tools button{font-weight:600;font-size:13px}#tools button:first-child{background:#d6eee6;border-color:#c2dfd4}
+@media(max-width:1050px){h1{width:100%}#stats{gap:8px}#stats>div{padding:12px}#stats i{display:none}}
+@media(max-width:700px){#stats{grid-template-columns:1fr 1fr}header span{display:none}#save{margin-left:auto}article{padding:14px}h1{font-size:25px}#stats strong{font-size:22px}#queue{max-height:205px}#tools{flex-wrap:wrap}dialog{padding:13px}td,th{font-size:11px;padding:6px 2px}}
+@media print{header,main,dialog{display:none!important}#paper{display:block}body{background:white}td,th{font-size:10px;text-align:left;padding:6px}tr{break-inside:avoid}@page{margin:12mm}}
+</style>
+<header><svg style="width:32px" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffc367" d="M2 4h8v16H2zm11 5h7v11h-7zm10-6h7v17h-7zM1 23h30v4H1z"/></svg><strong>ShelfCheck</strong><a id="live" style="color:white" hidden>Live inventory</a><span>SAFFRON RETAIL &nbsp; / &nbsp; SIMULATION</span><small id="save">Loading</small></header>
+<main><nav><h1>Morning shelf checks</h1><label>Store<select id="shop"></select></label><label>Check date<select id="day"></select></label><div id="tools"><button id="compare">Compare stores</button><button id="export">↓ CSV</button><button id="print">Print / PDF</button></div></nav>
+<div id="stats">
+<div><i>✓</i><small>Checks complete</small><strong id="total"></strong><small id="left"></small></div>
+<div><i>↗</i><small>High priority</small><strong id="high"></strong><small>Score of 80% or above</small></div>
+<div><i>↻</i><small>Repeat alerts</small><strong id="repeat"></strong><small id="prior"></small></div>
+<div><i>₹</i><small>Daily margin at risk</small><strong id="money"></strong><small>Scenario across all picks</small></div>
+</div>
+<div id="message" role="alert"></div>
+<dialog id="modal"><div class="row"><h2 style="margin-right:auto">Store comparison</h2><button onclick="this.closest('dialog').close()">Close</button></div>
+<p id="context"></p><table><thead><tr><th>Choose a store</th><th>Checked</th><th>≥ 80%</th><th>Daily margin at risk</th></tr></thead><tbody id="stores"></tbody></table></dialog>
+
+<section><aside><div class="row"><strong id="count"></strong><small id="progress"></small></div><div id="queue"></div></aside>
+<article><div class="row"><span id="type" class="pill"></span><small id="sku"></small><strong id="score" style="margin-left:auto"></strong></div>
+<h2 id="product"></h2><p id="reason"></p><div id="evidence"></div><hr>
+<div class="row"><strong>Last 28 days</strong><small style="color:#04795c">▮ Units sold</small><small style="color:#ae5400">━ Recorded stock</small></div>
+<svg id="chart" viewBox="0 0 610 225" role="img" aria-label="Daily units sold and stock on a common scale"></svg>
+<small id="missing"></small><p><a id="editStock" style="color:#076455;font-weight:700" hidden>View current stock &amp; edit →</a></p><div id="action"></div><hr>
+<div class="row"><label for="status">Physical check</label><select id="status"><option>Pending</option><option>Missing after count</option><option>Found elsewhere</option><option>On shelf</option><option>Delisted</option></select><button id="next">Next pending →</button></div>
+</article></section>
+<footer>Scores help prioritise checks. Confirm the count before editing inventory. Saved outcomes leave the ranking unchanged. Daily margin at risk assumes every flagged shelf loses a normal day of sales, using pre-June 4 average daily units × unit margin. Actual losses may be lower.</footer></main><div id="paper"></div>
+<script>
+const [lists,names]=/*PAYLOAD*/;
+const el=id=>document.getElementById(id),shop=el('shop'),day=el('day'),statusBox=el('status'),notes={};
+let selected=0;
+const rows=()=>lists[shop.value][day.value], key=i=>[shop.value,day.value,rows()[i][0]].join('/');
+const pct=x=>(100*x).toFixed(1)+'%';
+function draw(){
+ const items=rows(),r=items[selected];metrics(items,r);
+ el('count').textContent=items.length+' ranked checks';
+ el('progress').textContent=items.filter((v,i)=>notes[key(i)]>0).length+' completed';
+ const queue=el('queue');queue.replaceChildren();
+ items.forEach(([id,name,score],i)=>{
+  const btn=document.createElement('button');btn.setAttribute('aria-pressed',i===selected);
+  const number=document.createElement('span'),label=document.createElement('span'),sub=document.createElement('small'),metric=document.createElement('b');
+  number.textContent=notes[key(i)]>0?'✓':String(i+1).padStart(2,'0');
+  label.textContent=name;sub.textContent=id;label.append(sub);metric.textContent=pct(score);
+  btn.append(number,label,metric);btn.onclick=()=>{selected=i;draw()};queue.append(btn)
+ });
+ const [id,name,score,type,why,sales,stock,missing]=r;
+ if(server){
+  el('live').hidden=el('editStock').hidden=false;
+  el('live').href='/?store='+shop.value;
+  el('editStock').href='/?store='+shop.value+'&sku='+id
+ }
+ el('sku').textContent=id;el('product').textContent=name;el('score').textContent=pct(score)+' confidence';
+ el('type').textContent=type==='phantom'?'Possible phantom stock':'Possibly misplaced';
+ el('reason').textContent=why;statusBox.selectedIndex=notes[key(selected)]||0;
+ el('action').textContent=type==='phantom'?'Check the shelf and back room. If units are missing, recount and request an inventory review.':'Check nearby bays, end caps and the back room. Return any misplaced packs to their shelf.';
+ const date=i=>new Date(Date.parse(day.value)+(i-28)*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+ const top=Math.max(2,Math.ceil(Math.max(...sales,...stock)/2)*2),x=i=>47+20*i,y=v=>185-154*v/top;
+ let svg='';
+ for(const v of [0,top/2,top])svg+='<path stroke="#dde6df" d="M36 '+y(v)+'H600"/><text x="30" text-anchor="end" y="'+(y(v)+5)+'">'+v+'</text>';
+ sales.forEach((v,i)=>svg+='<rect fill="#078260" x="'+(x(i)-6)+'" width="12" y="'+y(v)+'" height="'+(185-y(v))+'"/>');
+ svg+='<polyline fill="none" stroke="#d0791b" stroke-width="3" points="'+stock.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>';
+ stock.forEach((v,i)=>{svg+='<circle fill="#d0791b" cx="'+x(i)+'" cy="'+y(v)+'" r="3"/><rect x="'+(x(i)-10)+'" y="8" width="20" height="180" fill="transparent"><title>'+date(i)+' • Sold '+sales[i]+' • Stock '+v+(missing[i]?' (carried forward)':'')+'</title></rect>'});
+ for(const i of [0,7,14,21,27])svg+='<text text-anchor="middle" x="'+x(i)+'" y="211">'+date(i)+'</text>';
+ el('chart').innerHTML='<g font-size="13" fill="#526962">'+svg+'</g>';
+ el('missing').textContent=missing.some(Boolean)?'Stock carried forward on '+missing.map((v,i)=>v?date(i):'').filter(Boolean).join(', '):'';
+}
+function reset(){selected=0;draw();el('queue').scrollTop=0}
+function dates(){const old=day.value;day.replaceChildren(...Object.keys(lists[shop.value]).map(d=>new Option(d,d)));if(lists[shop.value][old])day.value=old;reset()}
+Object.keys(lists).forEach(s=>shop.add(new Option(names[s]+' · '+s,s)));
+const server=location.protocol==='http:',storageKey='ShelfCheck-v2';
+const money=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const exposure=items=>items.reduce((t,r)=>t+r[10]*r[11],0);
+const high=items=>items.filter(r=>r[2]>=.8).length;
+const done=(s,d)=>lists[s][d].filter(r=>notes[[s,d,r[0]].join('/')]>0).length;
+function metrics(items,r){
+ const d=day.value,s=shop.value,n=done(s,d),previous=lists[s][new Date(Date.parse(d)-86400000).toISOString().slice(0,10)];
+ el('total').textContent=n+' / '+items.length;
+ el('left').textContent=n===items.length?'Round complete':(items.length-n)+' remaining';
+ el('high').textContent=high(items);
+ el('repeat').textContent=previous?items.filter(a=>previous.some(b=>b[0]===a[0])).length:'—';
+ el('prior').textContent=previous?'Also flagged yesterday':'First available list';
+ el('money').textContent=money(exposure(items));
+ el('next').disabled=n===items.length;
+ el('evidence').replaceChildren();
+ for(const v of [r[12],r[8]+' of '+r[9]+' other stores sold it in 7 days',r[10]+' units/day × ₹'+r[11]+' margin ≈ '+money(r[10]*r[11])+'/day']){
+  const a=document.createElement('span');a.textContent=v;el('evidence').append(a)
+ }
+}
+el('next').onclick=()=>{
+ for(let i=1;i<=rows().length;i++){
+  const j=(selected+i)%rows().length;
+  if(!notes[key(j)]){selected=j;draw();el('queue').children[j].scrollIntoView({block:'nearest'});break}
+ }
+};
+el('compare').onclick=()=>{
+ const d=day.value,body=el('stores');body.replaceChildren();
+ el('context').textContent=d+' · Ranked by daily margin at risk. Select a store to open its checks.';
+ for(const s of Object.keys(lists).filter(s=>lists[s][d]).sort((a,b)=>exposure(lists[b][d])-exposure(lists[a][d]))){
+  const data=lists[s][d],tr=body.insertRow(),button=document.createElement('button');
+  button.textContent=names[s];button.onclick=()=>{shop.value=s;dates();el('modal').close()};
+  tr.insertCell().append(button);
+  for(const val of [done(s,d)+' / '+data.length,high(data),money(exposure(data))])tr.insertCell().textContent=val;
+ }
+ el('modal').showModal()
+};
+function sheet(){
+ return [['Rank','Product','SKU','Score','Possible type','Check result','Reason'],...rows().map((r,i)=>[i+1,r[1],r[0],pct(r[2]),r[3],statusBox.options[notes[key(i)]||0].text,r[4]])]
+}
+el('export').onclick=()=>{
+ const quote=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+ const data=sheet().map((a,i)=>[...(i?[shop.value,day.value]:['Store','Date']),...a].map(quote).join(',')).join('\r\n');
+ const link=document.createElement('a');link.download=shop.value+'_'+day.value+'.csv';
+ link.href=URL.createObjectURL(new Blob(['\uFEFF',data],{type:'text/csv;charset=utf-8'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+};
+el('print').onclick=()=>{
+ const h=document.createElement('h2'),t=document.createElement('table');h.textContent=names[shop.value]+' • '+day.value;
+ sheet().forEach((row,i)=>{const tr=t.insertRow();for(const v of row){const cell=document.createElement(i?'td':'th');cell.textContent=v;tr.append(cell)}});
+ el('paper').replaceChildren(h,t);window.print()
+};
+const initial=new URLSearchParams(location.search).get('store');
+if(lists[initial])shop.value=initial;
+shop.onchange=dates;day.onchange=reset;
+statusBox.onchange=async()=>{
+ const k=key(selected),value=statusBox.selectedIndex;statusBox.disabled=true;
+ try{
+  if(server){
+   const response=await fetch('/checks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k,value})});
+   if(!response.ok)throw Error()
+  }else localStorage.setItem(storageKey,JSON.stringify({...notes,[k]:value}));
+  notes[k]=value;el('message').textContent='';
+ }catch{el('message').textContent='Save failed. Check your browser storage or local server and retry.'}
+ finally{statusBox.disabled=false;draw()}
+};
+async function init(){
+ if(server){
+  const me=await (await fetch('/session')).json();
+  if(!me.name){location.replace('/');return}
+  if(me.role==='Reviewer')statusBox.hidden=true;
+ }
+ statusBox.disabled=true;
+ try{
+  const state=server?await (await fetch('/checks')).json():JSON.parse(localStorage.getItem(storageKey)||'{}');
+  Object.assign(notes,state);el('save').textContent=server?'SQLite · Local':'Browser storage';statusBox.disabled=false
+ }catch{el('message').textContent='Saved checks unavailable. Open the local app or enable browser storage.'}
+ dates()
+}
+init()
+</script></html>

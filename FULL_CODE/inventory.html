@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShelfCheck • Inventory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#153733;font:14px system-ui,sans-serif}header{background:#0a3534;color:white;padding:14px 4%;display:flex;align-items:center;gap:20px}header strong{font-size:21px;letter-spacing:-.8px}header strong:before{content:"▂▅▇";color:#ffc36a;font-size:15px;margin-right:11px}header span{margin-left:auto;color:#d3eee2}main{width:92%;max-width:1480px;margin:26px auto}button,input,select,textarea,a{font:inherit;border:1px solid #ceddd8;background:white;padding:10px 13px;border-radius:9px;color:inherit}button,a{cursor:pointer;text-decoration:none;font-weight:600}button:hover,a:hover{background:#e9f4ef;color:#15493f}header button,header a{background:#154643;border-color:#34605e;font-size:13px}button:disabled{opacity:.45;cursor:default}.green{background:#076652;color:white;border:1px solid #076652}.green:hover{background:#004c3d;color:white}
+[hidden]{display:none!important}h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-1.2px}h2{font-size:21px;line-height:1.25;letter-spacing:-.45px}p,small,footer{color:#56736d;line-height:1.55}small{font-size:12px;display:block}label{display:grid;gap:6px;font-size:13px;font-weight:600;}input,select,textarea{width:100%;min-width:0;font-weight:400;font-size:14px}textarea{resize:vertical}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.grow{margin-right:auto}.box,dialog,.stat{background:white;border:1px solid #dce6e2;border-radius:15px;box-shadow:0 3px 15px #1a463403}#auth{max-width:410px;margin:10vh auto;padding:32px;display:grid;gap:18px}.art{color:#057357;font-weight:700;font-size:11px;letter-spacing:1.3px;text-transform:uppercase}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}.stat{padding:18px 20px}.stat:first-child{background:#104b44;color:white}.stat:first-child small{color:#d2eae0}.stat strong{display:block;font-size:28px;letter-spacing:-1px;margin:4px 0}.stat small:first-child{font-weight:600;font-size:13px}.box{overflow:hidden}.tools{padding:16px 18px;border-bottom:1px solid #e4ebe7}.tabs{display:flex;gap:3px;padding:4px;border-radius:10px;background:#edf2ef}.tabs button{background:none;border:0;font-size:13px;padding:9px 15px}.tabs .on{background:white;box-shadow:0 1px 4px #1234;color:#05624d}#search{max-width:300px;flex:1 1 190px}#filter{width:auto}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;text-align:left}th{background:#f8faf9;color:#58716a;font-size:11px;letter-spacing:.6px;text-transform:uppercase}th,td{padding:13px 18px;border-bottom:1px solid #e6ede9}td{max-width:330px;overflow-wrap:anywhere}td button{font-size:12px;padding:7px 11px;margin:2px;white-space:nowrap}td strong{font-weight:600}td:last-child{white-space:nowrap;text-align:right}td small{margin-top:3px}.tag{font-weight:600;border-radius:6px;background:#e3f5eb;color:#066849;padding:4px 8px;display:inline-block;font-size:12px}.warn{background:#fff0d7;color:#935300}.red{color:#a63820;background:#ffebe6}.foot{padding:14px 18px}footer{margin:15px 0;font-size:12px}
+dialog{width:min(540px,94vw);max-height:92vh;color:inherit;padding:24px}dialog::backdrop{background:#05242288}form{display:grid;gap:15px}#delta{padding:14px;background:#f1f6f4;border-radius:10px;font-size:15px}#delta strong{font-size:20px}.error{color:#ac321f;white-space:normal}.error:empty{display:none}#notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:13px 22px;color:white;background:#104b44;border-radius:10px;box-shadow:0 5px 20px #0013;z-index:4}
+@media(max-width:820px){header{flex-wrap:wrap;gap:8px}header span{font-size:12px}#stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:11px 13px}.stat strong{font-size:22px}#shop,.line label{max-width:100%}.tools{padding:12px}h1{font-size:26px}.tabs{width:100%}.tabs button{flex:1}td,th{padding:10px}main{margin:15px auto}#search{max-width:none}#grid td:first-child{min-width:180px}#grid td:last-child{white-space:normal}}
+@media print{header,#stats,.tools,.foot,footer,#refresh,#notice,.noPrint{display:none!important}main{width:100%;margin:0}.scroll,.box{overflow:visible}body{background:white}td,th{font-size:10px;padding:6px}td small{font-size:10px}tr{break-inside:avoid}#grid td:last-child{white-space:normal;text-align:left}}
+</style>
+<header><strong>ShelfCheck</strong><span id="who">Saffron Retail · Local workspace</span><a id="scan" hidden style="background:#ffc36a;color:#16332c">Scan &amp; sell</a><a id="rounds" hidden>Morning checks ↗</a><button id="add" hidden>Add account</button><button id="logout" hidden>Sign out</button></header>
+<main>
+<form id="auth" class="box" hidden><div class="art">ShelfCheck 4 · Local SQLite</div><h2 id="hello"></h2><p id="intro"></p>
+<label>Name<input id="username" autocomplete="username" required maxlength="48"></label>
+<label>Password<input id="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required></label>
+<button class="green" id="signin">Sign in</button><p class="error" id="authErr"></p></form>
+<div id="app" hidden>
+<div class="line"><div class="grow"><h1>Store inventory</h1><p id="caption"></p></div>
+<label>Store<select id="shop"></select></label><button id="refresh">↻ Refresh</button></div>
+<div id="stats"></div>
+<div class="box"><div class="line tools">
+<div class="tabs"><button id="stock" class="on">Inventory</button><button id="log">Change history</button></div>
+<input id="search" type="search" placeholder="Search product or SKU" aria-label="Search products">
+<select id="filter" aria-label="Stock filter"><option>All products</option><option>Updated</option><option>Out of stock</option><option>Large changes</option></select>
+<div class="line" id="dates" hidden><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label></div>
+<button id="clear">Clear</button><button id="export">↓ CSV</button><button id="print">Print / PDF</button></div>
+<div class="scroll"><table id="grid"><thead></thead><tbody></tbody></table></div>
+<div class="line foot"><p id="page" class="grow"></p><button id="back">Previous</button><button id="more">Next</button></div></div>
+<footer>Times are in India Standard Time. Opening quantities use the last available synthetic stock reading. Only confirmed edits change live stock. Morning predictions remain fixed. A large change is at least 20 units or 50% of a positive starting quantity.</footer>
+</div>
+<p id="err" class="error" role="alert"></p>
+</main>
+<dialog id="editor"><form id="change">
+<div class="line"><span id="operation" class="art grow">Adjust stock</span><button type="button" id="cancel">Close</button></div>
+<div><h2 id="product"></h2><p id="info"></p></div>
+<div id="delta"></div>
+<label>New quantity in units<input id="qty" type="number" min="0" max="1000000" step="1" required></label>
+<label>Reason<select id="reason" required></select></label>
+<label>Remarks<textarea id="note" rows="2" maxlength="300"></textarea></label>
+<label id="warning" class="tag warn" hidden><input id="confirm" type="checkbox" style="width:auto"> I verified this large stock change.</label>
+<small id="signature"></small><p class="error" id="editErr" role="alert"></p><button id="save" class="green">Save stock</button></form></dialog>
+<dialog id="account"><form id="create"><h2>Add account</h2>
+<label>Name<input required id="newName" maxlength="48"></label><label>Initial password<input required type="password" autocomplete="new-password" id="newPass" minlength="8" maxlength="128"></label>
+<label>Access<select id="role"><option>Manager</option><option>Reviewer</option></select></label>
+<p>Managers edit all stores. Reviewers can view and export records.</p><p class="error" id="userErr"></p>
+<div class="line"><button type="button" id="closeUser">Cancel</button><button class="green">Create account</button></div></form></dialog>
+<div id="notice" hidden role="status"></div>
+<script>
+const $=id=>document.getElementById(id),txt=(id,value)=>$(id).textContent=value;
+const node=(tag,value,cls='')=>{let n=document.createElement(tag);n.textContent=value;n.className=cls;return n};
+let me,items=[],historyRows=[],products={},rows=[],historyMode=false,page=0,editing,undo=false,timer,seq=0,loaded='',busy=false;
+const query=new URLSearchParams(location.search),size=12;
+const stamp=s=>s?s.slice(0,10)+' · '+s.slice(11,19)+' IST':'—';
+const fmt=n=>n.toLocaleString('en-IN');
+function notice(t){txt('notice',t);$('notice').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('notice').hidden=true,3500)}
+async function api(path,data){
+ const res=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
+ if(res.status===401){location.reload();throw Error('Sign in again')}
+ const result=await res.json();if(!res.ok)throw Error(result.error||'Request failed');return result
+}
+async function init(){
+ me=await api('/session');$('auth').hidden=!!me.name;$('app').hidden=!me.name;
+ if(!me.name){
+ txt('hello',me.setup?'Create your local admin':'Welcome back');
+ txt('intro',me.setup?'Choose a name and a unique password of at least 8 characters. Keep it safe. This local app has no password recovery.':'Sign in to view your stores and saved changes.');
+ if(me.setup){txt('signin','Create admin and open inventory');$('password').autocomplete='new-password'}return
+ }
+ txt('who',me.name+' · '+me.role);$('add').hidden=me.role!=='Admin';$('logout').hidden=$('rounds').hidden=false;
+ for(const [s,name] of Object.entries(me.stores))$('shop').add(new Option(name+' · '+s,s));
+ if(me.stores[query.get('store')])$('shop').value=query.get('store');
+ if(query.get('sku'))$('search').value=query.get('sku');
+ await load()
+}
+$('auth').onsubmit=async e=>{e.preventDefault();$('signin').disabled=true;
+ try{await api(me.setup?'/setup':'/login',{name:$('username').value,password:$('password').value});location.reload()}
+ catch(e){txt('authErr',e.message);$('signin').disabled=false}};
+$('logout').onclick=async()=>{await api('/logout',{});location.replace('/')};
+$('add').onclick=()=>{$('create').reset();txt('userErr','');$('account').showModal()};
+$('closeUser').onclick=()=>$('account').close();
+$('create').onsubmit=async e=>{e.preventDefault();try{
+ await api('/users',{name:$('newName').value,password:$('newPass').value,role:$('role').value});
+ $('account').close();notice('Account created')
+ }catch(e){txt('userErr',e.message)}};
+async function load(){
+ const id=++seq,s=$('shop').value;txt('err','');loaded='';$('grid').parentElement.hidden=true;
+ $('scan').hidden=me.role==='Reviewer';$('scan').href='/scan?store='+s;
+ $('rounds').href='/rounds?store='+s;$('stats').replaceChildren();txt('caption','Loading stock…');
+ try{
+ const data=await api('/inventory?store='+encodeURIComponent(s));if(id!==seq)return;
+ loaded=s;items=data.items;historyRows=data.history;products=Object.fromEntries(items.map(r=>[r.sku,r]));
+ const changed=items.filter(r=>r.version).length;
+ txt('caption',me.stores[s]+' · '+(historyRows.length?'Last edit '+stamp(historyRows[0].stamp):'No manager edits yet'));
+ for(const [title,n,hint] of [['Products',items.length,'In this store'],['Units on hand',items.reduce((a,r)=>a+r.qty,0),'Current stock'],['Out of stock',items.filter(r=>!r.qty).length,'Zero units recorded'],['Stock changes',historyRows.length,changed+' products edited']]){
+ const b=node('div','','stat');b.append(node('small',title),node('strong',fmt(n)),node('small',hint));$('stats').append(b)
+ }
+ $('grid').parentElement.hidden=false;render()
+ }catch(e){if(id===seq){txt('err',e.message);txt('caption','Refresh to retry');rows=[]}}
+}
+function action(cell,title,fn,cls=''){
+ const b=node('button',title,cls);b.onclick=fn;cell.append(b)
+}
+function render(printing=false){
+ if(!loaded)return;
+ const term=$('search').value.trim().toLowerCase(),filter=$('filter').selectedIndex;
+ const match=r=>[r.sku,r.product,r.category].some(x=>x.toLowerCase().includes(term));
+ const start=$('from').value,end=$('to').value;
+ rows=historyMode?historyRows.filter(r=>match(products[r.sku])&&(!start||r.stamp.slice(0,10)>=start)&&(!end||r.stamp.slice(0,10)<=end)):
+ items.filter(r=>match(r)&&[true,r.version>0,r.qty===0,!!r.large][filter]);
+ const head=$('grid').tHead,body=$('grid').tBodies[0];head.replaceChildren();body.replaceChildren();
+ const tr=head.insertRow();
+ for(const col of historyMode?['Product','Before → after','When · IST','Edited by','Reason & remarks','Record']:['Product','Previous','Current','Last updated','Edited by','Actions'])tr.append(node('th',col));
+ if(!historyMode)tr.lastChild.className='noPrint';
+ page=Math.max(0,Math.min(page,Math.ceil(rows.length/size)-1));
+ const offset=page*size,shown=printing?rows:rows.slice(offset,offset+size);
+ for(const r of shown){
+ const item=products[r.sku],line=body.insertRow(),cell=line.insertCell();
+ cell.append(node('strong',item.product),node('small',r.sku+' · '+item.category));
+ if(historyMode){
+ line.insertCell().append(node('span',r.before+' → '+r.after,'tag '+(r.large?'warn':'')));
+ line.insertCell().textContent=stamp(r.stamp);line.insertCell().textContent=r.actor;
+ line.insertCell().append(node('strong',r.reason),node('small',r.note));
+ line.insertCell().textContent='#'+r.id;
+ }else{
+ line.insertCell().textContent=r.before??'—';
+ line.insertCell().append(node('span',fmt(r.qty)+' units','tag '+(!r.qty?'red':r.large?'warn':'')));
+ line.insertCell().textContent=r.stamp?stamp(r.stamp):'Opening · '+r.observed;
+ line.insertCell().textContent=r.actor||'Dataset';
+ const a=line.insertCell();a.className='noPrint';
+ if(me.role!=='Reviewer')action(a,'Edit',()=>openEdit(r,false),'green');
+ action(a,'History',()=>{clearFilters();$('search').value=r.sku;mode(true)});
+ if(r.version&&me.role!=='Reviewer')action(a,'Undo',()=>openEdit(r,true))
+ }
+ }
+ if(!rows.length){const c=body.insertRow().insertCell();c.colSpan=6;c.style.textAlign='center';c.textContent=historyMode?'No saved changes match this view.':'No matching products.'}
+ txt('page',rows.length?(offset+1)+'–'+Math.min(offset+size,rows.length)+' of '+rows.length:'0 records');
+ $('back').disabled=!page;$('more').disabled=offset+size>=rows.length;
+}
+function mode(on){historyMode=on;$('stock').classList.toggle('on',!on);$('log').classList.toggle('on',on);$('dates').hidden=!on;$('filter').hidden=on;page=0;render()}
+function clearFilters(){for(const id of ['search','from','to'])$(id).value='';$('filter').selectedIndex=0;page=0}
+$('stock').onclick=()=>mode(false);$('log').onclick=()=>mode(true);
+$('clear').onclick=()=>{clearFilters();render()};
+$('back').onclick=()=>{page--;render()};$('more').onclick=()=>{page++;render()};
+$('shop').onchange=()=>{clearFilters();load()};$('refresh').onclick=load;
+for(const id of ['search','from','to','filter'])$(id).oninput=()=>{page=0;render()};
+function openEdit(r,restore){
+ editing=r;undo=restore;$('change').reset();txt('editErr','');
+ txt('operation',undo?'Reverse the last adjustment':'Adjust stock');txt('product',r.product);
+ txt('info',me.stores[r.store]+' · '+r.sku);
+ $('reason').replaceChildren(...(undo?['Undo #'+r.version]:['Select reason',...me.reasons]).map((v,i)=>new Option(v,(!undo&&!i)?'':v)));
+ $('qty').value=undo?r.before:'';$('qty').readOnly=undo;$('reason').disabled=undo;
+ txt('signature','Recorded as '+me.name+' · Date and time saved automatically in IST');
+ txt('save',undo?'Restore '+r.before+' units':'Save stock');preview();$('editor').showModal()
+}
+function preview(){
+ const raw=$('qty').value,q=Number(raw),diff=q-editing.qty;
+ $('delta').replaceChildren(node('small','Current → new quantity'),node('strong',editing.qty+' → '+(raw||'…')+' units'),node('small',raw?(diff>0?'+':'')+diff+' units':'Enter the verified new count.'));
+ $('warning').hidden=!raw||!(Math.abs(diff)>=20||editing.qty>0&&Math.abs(diff)*2>=editing.qty);
+ $('confirm').checked=false;$('confirm').required=!$('warning').hidden;
+}
+$('qty').oninput=preview;$('cancel').onclick=()=>$('editor').close();
+$('editor').oncancel=e=>{if(busy)e.preventDefault()};
+$('change').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;busy=true;$('save').disabled=$('cancel').disabled=true;
+ try{
+ const res=await api('/adjust',{store:editing.store,sku:editing.sku,version:editing.version,qty:Number($('qty').value),reason:$('reason').value,note:$('note').value,confirm:$('confirm').checked,undo});
+ $('editor').close();page=0;await load();notice('Saved #'+res.id+' · '+editing.qty+' → '+res.qty+' units')
+ }catch(e){txt('editErr',e.message);await load()}
+ finally{busy=false;$('save').disabled=$('cancel').disabled=false}
+};
+$('export').onclick=()=>{
+ if(!loaded||!rows.length)return notice('No records to export');
+ const fields=historyMode?['id','store','sku','product','before','after','reason','note','actor','stamp','large','reversed_id']:['store','sku','product','category','observed','before','qty','actor','stamp','version'];
+ const quote=x=>'"'+String(x??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"';
+ const csv=[fields,...rows.map(r=>fields.map(k=>k==='product'?products[r.sku].product:r[k]))].map(row=>row.map(quote).join(',')).join('\r\n');
+ const a=node('a','');a.download=loaded+(historyMode?'_history':'_inventory')+'.csv';a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+$('print').onclick=()=>{render(true);window.print()};window.onafterprint=()=>render();
+init().catch(e=>txt('err',e.message))
+</script></html>

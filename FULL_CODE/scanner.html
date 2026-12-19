@@ -1,0 +1,163 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShelfCheck • Scan station</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f6f4;margin:0;font:14px system-ui;color:#123932}header{padding:16px 5%;display:flex;align-items:center;gap:22px;background:#093831;color:white}header strong{font-size:21px;letter-spacing:-.8px}header strong:before{content:'▂▅▇';color:#ffc36a;margin-right:10px}a{color:inherit}main{width:92%;max-width:1250px;margin:25px auto}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{margin-right:auto}h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-1px}h2{font-size:18px}p,small{line-height:1.55;color:#55726c}small{display:block}button,input,select,.file{font:inherit;padding:11px 13px;border:1px solid #d1dfda;border-radius:9px;color:inherit;background:white;max-width:100%}button,.file{cursor:pointer;font-weight:600}button:hover,.file:hover{background:#e7f4ee}button:disabled{opacity:.5;cursor:default}.primary,.on,.primary:hover,.on:hover{background:#086351;color:white;border-color:#086351}
+nav{display:flex;gap:5px;margin:22px 0 14px;flex-wrap:wrap}section{display:grid;grid-template-columns:1fr 1.07fr;gap:16px}article,dialog{background:white;border:1px solid #dbe6df;border-radius:16px;padding:22px;min-width:0;color:inherit}article>*+*,dialog>*+*{margin-top:16px}
+#camera{height:190px;border-radius:12px;background:repeating-linear-gradient(90deg,#123f39 0px 1px,#0e3935 1px 23px);display:grid;place-items:center;color:#e4fbef;position:relative;overflow:hidden;text-align:center}#camera svg{width:170px;max-width:90%;display:block;margin:0 auto 13px}video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#062923}form input{flex:1;min-width:100px}#basket{min-height:143px;max-height:335px;overflow:auto}#basket>div,#feed>div,#choices>div{padding:12px 0;border-bottom:1px solid #e4ebe8}#basket input{width:78px}#basket button{padding:6px 10px}#basket b{display:block;max-width:330px}#basket p{padding:37px 12px;border:1px dashed #cbded5;border-radius:10px;text-align:center}
+#commit{width:100%}#ref{width:100%;margin-top:6px}#msg{background:#dff3e9;color:#145441;border-radius:10px;padding:12px;margin-bottom:12px}#msg.bad{background:#ffece4;color:#972d09}#msg:empty{display:none}#feed{max-height:340px;overflow:auto}#feed span{background:#e4f4ed;border-radius:8px;padding:6px 9px}#feed small{overflow-wrap:anywhere}dialog{width:min(94vw,720px)}dialog::backdrop{background:#002d2580}#choices{overflow:auto;max-height:55vh}#choices svg{width:182px}#labels{display:none}#store{max-width:100%}#guide{min-height:43px}#modeHint{font-weight:600;color:#076652}#unknown{color:#ac4317}#lamp{color:#e7af50;font-size:12px;letter-spacing:1px}
+@media(max-width:820px){section{grid-template-columns:1fr}header{flex-wrap:wrap}article{padding:15px}#basket{min-height:0}h1{font-size:26px}}
+@media print{main,header,dialog{display:none!important}#labels{display:grid;grid-template-columns:1fr 1fr;gap:10mm}#labels div{break-inside:avoid;text-align:center}#labels svg{display:block;width:60mm;margin:auto}body{background:white}}
+</style>
+<header><strong>ShelfCheck</strong><span id="actor" class="grow"></span><a id="home" href="/">← Inventory</a></header>
+<main><div class="row"><div class="grow"><h1>Scan station</h1><p>Scan a product, review the quantity and record the event.</p></div><select id="store" aria-label="Store"></select></div>
+<nav><button id="sale" class="on">Checkout</button><button id="delivery">Receive goods</button><button id="sighting">Drone / shelf scan</button></nav>
+<div id="msg" role="status"></div>
+<section>
+<article><div class="row"><h2 class="grow">Barcode reader</h2><button id="demo">Demo labels</button></div>
+<div id="camera"><div><svg viewBox="0 0 170 74"><path stroke="#ffca75" stroke-width="3" fill="none" d="M2 19V2H20 M150 2H168V19 M2 55V72H20 M150 72H168V55"/><path id="bars" stroke="#d4eee5" stroke-width="45"/><path stroke="#ffbc67" stroke-width="2" d="M10 37H160"/></svg>Point a camera at one barcode</div><video id="video" hidden playsinline muted></video></div>
+<div class="row"><button id="cam">Start camera</button><label class="file">Read photo<input id="photo" type="file" accept="image/*" hidden></label><button id="stop" hidden>Stop</button></div>
+<p id="hint">Use a webcam, upload a drone photo or scan with a USB reader that sends Enter.</p>
+<form id="scanform" class="row"><input id="code" placeholder="Scan or type a barcode" autocomplete="off" required maxlength="64" aria-label="Barcode"><button>Scan</button></form>
+<button id="unknown" hidden>Link unknown barcode to product</button>
+</article>
+<article><div class="row"><h2 id="title" class="grow">Sale basket</h2><button id="clear">Clear</button></div><p id="guide"></p>
+<div id="basket"></div><label id="refLabel">Receipt ID</label><input id="ref" aria-label="Transaction ID" maxlength="90">
+<small id="modeHint"></small><button class="primary" id="commit" disabled>Complete sale</button></article></section>
+<article style="margin-top:16px"><div class="row"><h2 class="grow">Recent events</h2><button id="refresh">Refresh</button></div><div id="feed"></div></article>
+</main>
+<dialog id="picker"><div class="row"><h2 id="pickTitle" class="grow">Demo labels</h2><button id="print">Print first 8 matches</button><button id="close">Close</button></div>
+<p id="pickHelp"></p><input type="search" id="find" placeholder="Search product or SKU"><div id="choices"></div></dialog><div id="labels"></div>
+<script src="/zxing.js"></script>
+<script>
+const $=id=>document.getElementById(id),text=(id,t)=>$(id).textContent=t,make=(tag,t,cls='')=>{const e=document.createElement(tag);e.textContent=t;e.className=cls;return e};
+const modes={sale:['Sale basket','Scan one packet at a time. Each scan adds one to the basket. Confirm only after payment.','Receipt ID','Complete sale','Stock decreases on confirmation.'],delivery:['Delivery list','Scan incoming items and enter the number of units actually received.','Delivery ID','Confirm receipt','Stock increases on confirmation.'],sighting:['Shelf observations','Record visible product types. Repeated reads of the same product count as one sighting.','Flight or scan ID','Save observation','Observation only. Inventory stays unchanged.']};
+let me,mode='sale',store,byCode=new Map(),demo=[],basket=new Map(),stream,link='',busy=false,camId=0;
+const say=(t,bad=false)=>{text('msg',t);$('msg').className=bad?'bad':''};
+const id=()=>mode+'-'+crypto.randomUUID().slice(0,18);
+$('bars').setAttribute('d',Array.from({length:46},(_,i)=>'M'+(16+i*3)+' 37h'+[1,2,1,2,2,0,1][i%7]).join(' '));
+async function api(path,data){
+ const r=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
+ if(r.status===401){location.href='/';throw Error('Please sign in')}
+ const x=await r.json();if(!r.ok)throw Error(x.error||'Request failed');return x
+}
+function stop(){camId++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('video').hidden=$('stop').hidden=true;$('video').srcObject=null;$('cam').disabled=false}
+window.onpagehide=stop;
+function focusCode(){$('code').value='';$('code').focus({preventScroll:true})}
+function draw(){
+ const b=$('basket');b.replaceChildren();
+ if(!basket.size)b.append(make('p','No items yet. Try Demo labels to scan a sample product.'));
+ for(const [code,n] of basket){
+  const r=byCode.get(code),line=make('div','','row'),box=make('div','','grow');
+  box.append(make('b',r.product),make('small',r.sku+' · '+code),make('small',mode==='sighting'?r.qty+' recorded units · seen':r.qty+' → '+(r.qty+(mode==='sale'?-n:n))+' units'));
+  line.append(box);
+  if(mode!=='sighting'){
+   const qty=make('input','');qty.type='number';qty.min=1;qty.max=1000000;qty.value=n;qty.setAttribute('aria-label','Quantity');
+   qty.onchange=()=>{if(qty.checkValidity()&&qty.value)basket.set(code,Number(qty.value));draw()};line.append(qty)
+  }
+  const del=make('button','×');del.title='Remove';del.onclick=()=>{basket.delete(code);draw()};line.append(del);b.append(line)
+ }
+ $('commit').disabled=!basket.size||busy;$('store').disabled=busy||!!basket.size;
+ for(const m in modes)$(m).disabled=busy||!!basket.size;
+ $('clear').disabled=busy;$('ref').disabled=busy;
+}
+function reset(m){
+ mode=m;basket.clear();stop();link='';$('unknown').hidden=true;
+ for(const k in modes)$(k).classList.toggle('on',k===mode);
+ ['title','guide','refLabel','commit','modeHint'].forEach((key,i)=>text(key,modes[m][i]));
+ $('ref').value=id();say('');draw();focusCode()
+}
+async function load(){
+ $('store').disabled=true;
+ const data=await api('/catalog?store='+encodeURIComponent(store));
+ byCode=new Map(data.items.map(r=>[r.code,r]));demo=data.items.filter(r=>r.source==='demo');
+ $('home').href='/?store='+store;
+ $('feed').replaceChildren();
+ if(!data.recent.length)$('feed').append(make('p','No events for this store yet.'));
+ for(const r of data.recent){
+ const line=make('div','','row'),info=make('div','','grow');
+ info.append(make('b',JSON.parse(r.result).map(v=>v.product+(r.kind==='sighting'?' · seen':' · '+v.before+' → '+v.after)).join(', ')),make('small',r.stamp.slice(0,19).replace('T',' ')+' IST · '+r.actor+' · '+r.ref));
+ line.append(make('span',({sale:'Sale',delivery:'Delivery',sighting:'Seen'})[r.kind]),info);$('feed').append(line)
+ }
+ draw()
+}
+function scan(code){
+ if(busy)return;
+ stop();code=code.trim();const row=byCode.get(code);
+ $('unknown').hidden=true;focusCode();
+ if(!row){link=code;$('unknown').hidden=me.role!=='Admin';say('Unknown code '+code+'. Ask an admin to link it to a product.',true);return}
+ const key=[...basket.keys()].find(c=>byCode.get(c).sku===row.sku)||code;
+ basket.set(key,mode==='sighting'?1:(basket.get(key)||0)+1);say(row.product+' · '+(mode==='sighting'?'visible on shelf':'quantity '+basket.get(key)));draw()
+}
+$('scanform').onsubmit=e=>{e.preventDefault();scan($('code').value)};
+for(const m in modes)$(m).onclick=()=>reset(m);
+$('clear').onclick=()=>reset(mode);
+$('store').onchange=async()=>{store=$('store').value;reset(mode);byCode.clear();demo=[];try{await load()}catch(e){say(e.message,true)}};
+$('refresh').onclick=()=>load().catch(e=>say(e.message,true));
+$('commit').onclick=async()=>{
+ if(busy||!basket.size)return;
+ stop();busy=true;draw();
+ try{
+ const x=await api('/scan',{store,kind:mode,ref:$('ref').value.trim(),lines:Object.fromEntries(basket)});
+ reset(mode);say((x.duplicate?'Already recorded. No further changes. ':'Saved. ')+x.items.map(r=>r.product+' · '+r.before+' → '+r.after).join(', '));
+ }catch(e){say(e.message,true)}
+ finally{busy=false;draw();await load().catch(e=>say('Reload to verify the receipt. '+e.message,true))}
+};
+function barcode(code){
+ const L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+ const flip=s=>[...s].map(c=>1-Number(c)).join('');
+ const parity='LLGGLG';
+ let bits='101';for(let i=1;i<=6;i++)bits+=parity[i-1]==='L'?L[code[i]]:[...flip(L[code[i]])].reverse().join('');
+ bits+='01010';for(let i=7;i<=12;i++)bits+=flip(L[code[i]]);bits+='101';
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 119 58');
+ svg.innerHTML='<rect width="119" height="58" fill="white"/>'+[...bits].map((v,i)=>v==='1'?'<rect x="'+(i+12)+'" y="3" width="1" height="42"/>':'').join('')+'<text x="59" y="54" text-anchor="middle" font-family="monospace" font-size="7">'+code+'</text>';return svg
+}
+function choices(){
+ const q=$('find').value.toLowerCase(),out=$('choices');out.replaceChildren();$('labels').replaceChildren();
+ const matches=demo.filter(r=>(r.product+' '+r.sku+' '+r.code).toLowerCase().includes(q)).slice(0,30);
+ for(const [i,r] of matches.entries()){
+  const line=make('div','','row'),box=make('div','','grow');box.append(make('b',r.product),make('small',r.sku+' · '+r.qty+' units'));line.append(box);
+  if(!link){line.append(barcode(r.code));if(i<8){const label=make('div',r.product);label.append(barcode(r.code));$('labels').append(label)}}
+  const action=make('button',link?'Link':'Scan','primary');action.onclick=async()=>{
+   if(link){
+    if(!confirm('Link '+link+' to '+r.product+' in every store carrying this SKU?'))return;
+    try{await api('/scan',{store,kind:'link',sku:r.sku,code:link});await load();$('unknown').hidden=true;say('Linked '+link+'. Scan it again to use it.')}catch(e){say(e.message,true)}
+   }else scan(r.code);
+   $('picker').close();focusCode()
+  };line.append(action);out.append(line)
+ }
+ if(!matches.length)out.append(make('p','No matching products.'))
+}
+function pick(code){stop();link=code;$('unknown').hidden=true;$('find').value='';$('print').hidden=!!link;text('pickTitle',link?'Link '+link:'Demo labels');text('pickHelp',link?'Choose the matching product. This creates a permanent barcode alias.':'These synthetic EAN-13 labels are for testing. Choose Scan to simulate a reader or print for camera tests.');choices();$('picker').showModal()}
+$('find').oninput=choices;$('demo').onclick=()=>pick('');$('unknown').onclick=()=>pick(link);$('close').onclick=()=>$('picker').close();$('print').onclick=()=>window.print();
+const reader=new ZXing.BrowserMultiFormatReader();
+function decode(source){
+ const canvas=document.createElement('canvas'),w=source.videoWidth||source.width,h=source.videoHeight||source.height;
+ if(!w||!h)return '';
+ const scale=Math.min(1,1920/Math.max(w,h));canvas.width=w*scale;canvas.height=h*scale;
+ canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
+ try{return reader.decodeBitmap(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(canvas)))).getText()}catch{return ''}
+}
+$('photo').onchange=async()=>{
+ stop();const file=$('photo').files[0];if(!file)return;
+ try{const img=await createImageBitmap(file),code=decode(img);img.close();if(code)scan(code);else say('No readable barcode. Try a closer, sharper image.',true)}
+ catch(e){say(e.message,true)}finally{$('photo').value=''}
+};
+$('cam').onclick=async()=>{
+ stop();const current=camId;$('cam').disabled=true;
+ try{
+ const src=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+ if(current!==camId){src.getTracks().forEach(t=>t.stop());return}
+ stream=src;const v=$('video');v.srcObject=src;v.hidden=$('stop').hidden=false;await v.play();
+ function loop(){if(current!==camId)return;const code=decode(v);if(code)scan(code);else setTimeout(loop,350)}loop()
+ }catch(e){stop();say('Camera unavailable. Allow camera access or use a photo or scanner.',true)}
+};$('stop').onclick=stop;
+async function start(){
+ me=await api('/session');if(!me.name||me.role==='Reviewer'){location.href='/';return}
+ text('actor',me.name+' · '+me.role);
+ for(const [s,n] of Object.entries(me.stores))$('store').add(new Option(n+' · '+s,s));
+ const requested=new URLSearchParams(location.search).get('store');
+ if(me.stores[requested])$('store').value=requested;
+ store=$('store').value;reset('sale');await load()
+}
+start().catch(e=>say(e.message,true))
+</script></html>
